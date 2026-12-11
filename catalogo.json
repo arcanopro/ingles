@@ -1,0 +1,25 @@
+[
+  {
+    "id": "2026-12-10_18-32-50_TXT_hoy",
+    "fecha": "10/12/2026 18:32",
+    "fecha_iso": "2026-12-10",
+    "origen": "texto_manual",
+    "contexto": "Situaciones cotidianas",
+    "transcripcion_original": "1- me sacas una foto por favor\n2- voy a ver una  serie de netflix",
+    "audio_es": null,
+    "oraciones": [
+      {
+        "espanol": "me sacas una foto por favor",
+        "ingles": "Could you take a picture of me, please?",
+        "guia_fonetica": "Cud iu teik a pichur of mi, plis?",
+        "audio_en": "historial_procesado/mp3_ingles/2026-12-10_18-32-50_TXT_hoy_EN_1.mp3"
+      },
+      {
+        "espanol": "voy a ver una serie de netflix",
+        "ingles": "I'm gonna watch a Netflix series",
+        "guia_fonetica": "Aim gona watch a Netfliks siris",
+        "audio_en": "historial_procesado/mp3_ingles/2026-12-10_18-32-50_TXT_hoy_EN_2.mp3"
+      }
+    ]
+  }
+]

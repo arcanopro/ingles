@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Cuaderno Oral de Inglés</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --tag-audio: #0ea5e9;
+      --tag-txt: #a855f7;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+    .container { max-width: 860px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; margin-bottom: 12px; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; margin-bottom: 20px; align-items: center; }
+    input[type="text"] { flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1rem; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; transition: 0.2s; }
+    .btn-toggle, .btn-filter { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-toggle.active, .btn-filter.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+    .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { background: #0f172a; padding: 4px 10px; border-radius: 20px; color: var(--accent); font-weight: 600; }
+    .origen-tag { padding: 3px 9px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; background: #0f172a; border: 1px solid var(--border); }
+    .origen-audio { color: var(--tag-audio); }
+    .origen-txt { color: var(--tag-txt); }
+    .oracion-box { background: #0f172a; border-radius: 10px; padding: 14px; margin-top: 10px; border-left: 4px solid var(--accent); }
+    .en-text { font-size: 1.25rem; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .fonetica { font-size: 0.9rem; color: #fbbf24; margin-bottom: 6px; font-style: italic; }
+    .es-text { font-size: 1rem; color: var(--muted); }
+    .hidden-text { filter: blur(6px); user-select: none; cursor: pointer; }
+    .audio-bar { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+    .btn-play { background: var(--accent); color: #0f172a; }
+    .btn-play:hover { background: var(--accent-hover); color: #fff; }
+    .btn-slow { background: #334155; color: #fff; }
+    .btn-slow:hover { background: #475569; }
+    .empty { text-align: center; padding: 30px; color: var(--muted); background: var(--card); border-radius: 12px; border: 1px solid var(--border); }
+    .error-box { text-align: left; padding: 20px; color: #fca5a5; background: #450a0a; border: 1px solid #dc2626; border-radius: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Práctica Oral de Inglés</h1>
+        <small style="color: var(--muted);">Escuchá, pausá y repetí en voz alta</small>
+      </div>
+      <div id="contador" style="color: var(--muted); font-size: 0.9rem;"></div>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="buscador" placeholder="Buscar por fecha (ej: 09/12/2026) o palabra..." />
+      <button class="btn-toggle" id="btnOcultarEs">Ocultar Español</button>
+      <button class="btn-toggle" id="btnOcultarEn">Modo Oído (Ocultar Inglés)</button>
+    </div>
+
+    <div class="filter-bar">
+      <span style="color: var(--muted); font-size: 0.85rem;">Mostrar:</span>
+      <button class="btn-filter active" data-origen="todos">Todas</button>
+      <button class="btn-filter" data-origen="audio_mp4">🎙️ Solo Audio</button>
+      <button class="btn-filter" data-origen="texto_manual">📝 Solo Texto</button>
+    </div>
+
+    <div id="lista">Cargando catálogo...</div>
+  </div>
+
+  <audio id="reproductor"></audio>
+
+  <script>
+    let datos = [];
+    let ocultarEs = false;
+    let ocultarEn = false;
+    let filtroOrigen = "todos";
+    const audioPlayer = document.getElementById("reproductor");
+
+    function reproducir(ruta, velocidad = 1.0) {
+      if (!ruta) return;
+      audioPlayer.src = ruta;
+      audioPlayer.playbackRate = velocidad;
+      audioPlayer.play().catch(err => alert("No se pudo reproducir el audio: " + err.message));
+    }
+
+    function detectarOrigen(item) {
+      if (item.origen === "texto_manual" || item.origen === "audio_mp4") {
+        return item.origen;
+      }
+      return item.audio_es ? "audio_mp4" : "texto_manual";
+    }
+
+    function renderizar() {
+      const filtroTexto = document.getElementById("buscador").value.toLowerCase().trim();
+      const contenedor = document.getElementById("lista");
+      contenedor.innerHTML = "";
+
+      const filtrados = datos.filter(item => {
+        const origenItem = detectarOrigen(item);
+        if (filtroOrigen !== "todos" && origenItem !== filtroOrigen) {
+          return false;
+        }
+
+        const fecha = (item.fecha || "").toLowerCase();
+        const contexto = (item.contexto || "").toLowerCase();
+        const orig = (item.transcripcion_original || "").toLowerCase();
+        const oraciones = Array.isArray(item.oraciones) ? item.oraciones : [];
+
+        return (
+          fecha.includes(filtroTexto) ||
+          contexto.includes(filtroTexto) ||
+          orig.includes(filtroTexto) ||
+          oraciones.some(o =>
+            (o.ingles || "").toLowerCase().includes(filtroTexto) ||
+            (o.espanol || "").toLowerCase().includes(filtroTexto)
+          )
+        );
+      });
+
+      document.getElementById("contador").textContent = `${filtrados.length} sesiones mostradas`;
+
+      if (filtrados.length === 0) {
+        contenedor.innerHTML = `<div class="empty">No hay frases que coincidan con el filtro o la búsqueda.</div>`;
+        return;
+      }
+
+      filtrados.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const origenItem = detectarOrigen(item);
+        const etiquetaOrigen = origenItem === "texto_manual"
+          ? `<span class="origen-tag origen-txt">📝 Desde texto</span>`
+          : `<span class="origen-tag origen-audio">🎙️ Desde audio</span>`;
+
+        const oraciones = Array.isArray(item.oraciones) ? item.oraciones : [];
+        const oracionesHTML = oraciones.map(o => `
+          <div class="oracion-box">
+            <div class="en-text ${ocultarEn ? 'hidden-text' : ''}" onclick="this.classList.remove('hidden-text')">${o.ingles || ""}</div>
+            <div class="fonetica ${ocultarEn ? 'hidden-text' : ''}" onclick="this.classList.remove('hidden-text')">Suena: ${o.guia_fonetica || ""}</div>
+            <div class="es-text ${ocultarEs ? 'hidden-text' : ''}" onclick="this.classList.remove('hidden-text')">${o.espanol || ""}</div>
+            <div class="audio-bar">
+              <button class="btn-play" onclick="reproducir('${o.audio_en || ""}', 1.0)">▶ Escuchar Normal</button>
+              <button class="btn-slow" onclick="reproducir('${o.audio_en || ""}', 0.75)">🐢 Más Lento (0.75x)</button>
+            </div>
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="header-left">
+              <span class="badge">${item.contexto || "Práctica diaria"}</span>
+              ${etiquetaOrigen}
+            </div>
+            <span>📅 ${item.fecha || ""}</span>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 8px;">
+            Texto / nota original: <em>"${item.transcripcion_original || ""}"</em>
+            ${item.audio_es ? `<button style="margin-left:8px; padding:3px 8px; font-size:0.75rem; background:#334155; color:#fff;" onclick="reproducir('${item.audio_es}', 1.0)">🔊 Tu voz</button>` : ""}
+          </div>
+          ${oracionesHTML}
+        `;
+        contenedor.appendChild(card);
+      });
+    }
+
+    document.getElementById("buscador").addEventListener("input", renderizar);
+    document.getElementById("btnOcultarEs").addEventListener("click", (e) => {
+      ocultarEs = !ocultarEs;
+      e.target.classList.toggle("active", ocultarEs);
+      renderizar();
+    });
+    document.getElementById("btnOcultarEn").addEventListener("click", (e) => {
+      ocultarEn = !ocultarEn;
+      e.target.classList.toggle("active", ocultarEn);
+      renderizar();
+    });
+
+    document.querySelectorAll(".btn-filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        filtroOrigen = btn.dataset.origen;
+        document.querySelectorAll(".btn-filter").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderizar();
+      });
+    });
+
+    fetch("catalogo.json?t=" + Date.now())
+      .then(async res => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} al intentar leer catalogo.json`);
+        }
+        return res.json();
+      })
+      .then(json => {
+        if (!Array.isArray(json)) {
+          throw new Error("catalogo.json no tiene una lista válida en la raíz.");
+        }
+        datos = json;
+        renderizar();
+      })
+      .catch(err => {
+        const protocolo = window.location.protocol;
+        const pista = protocolo === "file:"
+          ? "\n\nEstás abriendo el archivo como file://. Abrilo mediante servidor local: python -m http.server 8000 y entrá a http://localhost:8000"
+          : "";
+        document.getElementById("lista").innerHTML =
+          `<div class="error-box">No se pudo cargar catalogo.json:\n${err.message}${pista}</div>`;
+      });
+  </script>
+</body>
+</html>
